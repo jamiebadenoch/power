@@ -1,0 +1,89 @@
+# Power calculation for prospective fMRI study
+# Primary analysis: two-group comparison of hippocampal task-related activation
+# Assumptions:
+# - Two-sided test
+# - Alpha = 0.05
+# - Power = 0.80
+# - Effect size (Cohen's d) = 0.8
+# - Equal group sizes
+
+# ----------------------------
+# Option 1: Base R
+# ----------------------------
+
+power_result_base <- power.t.test(
+  delta = 0.8,       # Standardized mean difference (Cohen's d)
+  sd = 1,            # Set sd = 1 so delta corresponds to Cohen's d
+  sig.level = 0.05,  # Alpha
+  power = 0.80,      # Desired power
+  type = "two.sample",
+  alternative = "two.sided"
+)
+
+print(power_result_base)
+
+# Number per group (rounded up)
+n_per_group_base <- ceiling(power_result_base$n)
+total_n_base <- 2 * n_per_group_base
+
+cat("Base R estimate:\n")
+cat("Participants per group:", n_per_group_base, "\n")
+cat("Total sample size:", total_n_base, "\n\n")
+
+
+# ----------------------------
+# Option 2: pwr package
+# ----------------------------
+
+# Install if needed:
+# install.packages("pwr")
+
+library(pwr)
+
+power_result_pwr <- pwr.t.test(
+  d = 0.8,           # Cohen's d
+  sig.level = 0.05,  # Alpha
+  power = 0.80,      # Desired power
+  type = "two.sample",
+  alternative = "two.sided"
+)
+
+print(power_result_pwr)
+
+# Number per group (rounded up)
+n_per_group_pwr <- ceiling(power_result_pwr$n)
+total_n_pwr <- 2 * n_per_group_pwr
+
+cat("pwr package estimate:\n")
+cat("Participants per group:", n_per_group_pwr, "\n")
+cat("Total sample size:", total_n_pwr, "\n\n")
+
+
+# ----------------------------
+# Sensitivity table for a range of effect sizes
+# ----------------------------
+
+effect_sizes <- c(0.6, 0.7, 0.8, 0.9)
+
+results <- data.frame(
+  effect_size_d = effect_sizes,
+  n_per_group = NA_integer_,
+  total_n = NA_integer_
+)
+
+for (i in seq_along(effect_sizes)) {
+  tmp <- pwr.t.test(
+    d = effect_sizes[i],
+    sig.level = 0.05,
+    power = 0.80,
+    type = "two.sample",
+    alternative = "two.sided"
+  )
+  results$n_per_group[i] <- ceiling(tmp$n)
+  results$total_n[i] <- 2 * ceiling(tmp$n)
+}
+
+print(results)
+
+# Optional: write results to CSV for record keeping
+# write.csv(results, "power_calculation_sensitivity_table.csv", row.names = FALSE)
